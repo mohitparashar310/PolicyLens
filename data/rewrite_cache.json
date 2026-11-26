@@ -1,0 +1,124 @@
+{
+ "2fc5d8e87391445b7f6e22d154ef63fa57231770": {
+  "queries": [
+   "pre existing disease waiting period diabetes",
+   "waiting period for pre existing conditions diabetes mellitus",
+   "exclusion period pre existing diabetes coverage"
+  ],
+  "clarified_question": "The policyholder has a pre-existing medical condition of diabetes and asks what is the waiting period duration specified in the policy before medical expenses related to diabetes are covered."
+ },
+ "9e0d5ab475e372a7c74ef5ad5f60a16d526ec5b8": {
+  "queries": [
+   "joint replacement surgery coverage",
+   "knee replacement waiting period exclusions",
+   "joint replacement surgical procedures day care"
+  ],
+  "clarified_question": "Is knee replacement surgery (joint replacement surgery) covered under the health insurance policy for an insured person?"
+ },
+ "4277612f1971838609de63ab9890495e360c2ff8": {
+  "queries": [
+   "initial waiting period thirty days illness claim",
+   "30 days waiting period exclusion policy inception",
+   "claim eligibility illness standard waiting period"
+  ],
+  "clarified_question": "Will an insurance claim for an illness occurring within two weeks (14 days) from the inception date of the policy be covered under the health insurance policy?"
+ },
+ "441a7552f0a48deb449d68aef079c2d09358ad5f": {
+  "queries": [
+   "post hospitalization medical expenses coverage duration days",
+   "post-hospitalization expense limit doctor consultation pharmacy"
+  ],
+  "clarified_question": "For how many days following a patient's discharge from the hospital does the health insurance policy cover post-hospitalization medical expenses, such as doctor consultation fees and medicine costs?"
+ },
+ "25cc0b8fd36a372d4a77b863a6dae9be5af9d9cd": {
+  "queries": [
+   "organ donor expenses cover hospitalization",
+   "organ donor treatment coverage exclusions"
+  ],
+  "clarified_question": "Does the health insurance policy cover the inpatient hospitalization and surgical expenses incurred by the policyholder's brother, who is serving as an organ donor for the policyholder's kidney transplant procedure?"
+ },
+ "738708bed312b1f099361575851c4d51f4041a61": {
+  "queries": [
+   "annual premium rate table schedule",
+   "premium payment terms frequency annual cost"
+  ],
+  "clarified_question": "What is the total annual premium amount payable by the policyholder to purchase or renew this health insurance policy?"
+ },
+ "6f95ff63fc3c4e414345d81562690777885aebb8": {
+  "queries": [
+   "room rent sub limit daily cap",
+   "room category boarding expenses limit",
+   "maximum room rent per day hospitalization"
+  ],
+  "clarified_question": "What is the maximum allowable daily room rent and boarding expense limit per day for an insured person under the policy during hospitalization?"
+ },
+ "79719fea855ce17573d75b29b2f27dc5c4bcad30": {
+  "queries": [
+   "co-payment clause mandatory percentage",
+   "deductible limit policyholder contribution",
+   "out of pocket expense co-pay"
+  ],
+  "clarified_question": "What portion, percentage, or amount of each claim must the policyholder pay out of pocket under the co-payment or deductible terms of the policy?"
+ },
+ "611a1279ec668c81e72dd3f50b10ffec4ebbc1dc": {
+  "queries": [
+   "cataract surgery sub limit per eye",
+   "cataract treatment coverage limit policy year"
+  ],
+  "clarified_question": "What is the maximum coverage limit or sub-limit applicable for cataract surgery (per eye or per policy year) under the policyholder's health insurance policy?"
+ },
+ "36a427cbe4c1acecb2d2b6b6c3b41eaf098767fd": {
+  "queries": [
+   "Intensive Care Unit ICU charges daily limit sublimit",
+   "ICU room rent capping per day percentage sum insured",
+   "coverage for Intensive Care Unit expenses limit"
+  ],
+  "clarified_question": "Does the health insurance policy cover Intensive Care Unit (ICU) charges, and if so, what is the daily limit, sub-limit, or capping amount applicable to ICU expenses?"
+ },
+ "5123604a076d47fc2acd393092e7dcd97bac1beb": {
+  "queries": [
+   "cataract surgery limit per eye",
+   "sub limit cataract treatment sum insured",
+   "cataract medical expenses coverage ceiling"
+  ],
+  "clarified_question": "The policyholder has a total Sum Insured of Rs. 5,00,000 and is asking what maximum amount or specific sub-limit is payable for cataract surgery under the policy."
+ },
+ "6a03fae9ddef284b8237f54a613af3c252cae4e8": {
+  "queries": [
+   "restoration of sum insured after exhaustion",
+   "reinstatement of basic sum insured refill benefit"
+  ],
+  "clarified_question": "What provisions or coverage benefits apply under the policy if the insured person exhausts their entire basic sum insured within a single policy year?"
+ },
+ "a792fd30ec36a5ac974e5eae0d9ececc5c333a40": {
+  "queries": [
+   "pre existing disease waiting period hypertension",
+   "waiting period for pre existing conditions",
+   "exclusion period pre existing hypertension"
+  ],
+  "clarified_question": "The policyholder has a pre-existing medical history of high blood pressure (hypertension) for several years. What is the applicable waiting period under the policy before medical expenses related to this pre-existing condition are covered?"
+ },
+ "9aeac930ca4cb31fae1aacc25249acf0a8ea2e85": {
+  "queries": [
+   "bariatric surgery coverage conditions exclusions",
+   "weight reduction surgery obesity treatment medical necessity"
+  ],
+  "clarified_question": "Does the health insurance policy cover weight-loss surgery (bariatric surgery) for the policyholder?"
+ },
+ "0939cbc42576a0bdb35659b20667f254f5a26e20": {
+  "queries": [
+   "pre-existing disease waiting period",
+   "PED waiting period duration",
+   "pre-existing condition exclusion period"
+  ],
+  "clarified_question": "What is the waiting period duration before coverage commences for pre-existing diseases under the health insurance policy?"
+ },
+ "13514181290e9648a5e5c7127ffd0beaabc2d1af": {
+  "queries": [
+   "network hospital cashless facility Pune",
+   "empanelled network provider cashless hospitalization",
+   "cashless treatment network hospital list"
+  ],
+  "clarified_question": "Which network hospitals located in Pune offer cashless hospitalization facilities under this health insurance policy?"
+ }
+}

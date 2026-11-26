@@ -1,0 +1,28 @@
+# Runs PolicyLens as two containers from one image:
+#   docker compose up --build        then open http://localhost:8501
+services:
+  api:
+    build: .
+    image: policylens                   # build once, name it...
+    env_file: .env                     # GEMINI_API_KEY arrives at run time, never baked into the image
+    environment:
+      POLICYLENS_PUBLIC_URL: http://localhost:8000   # how YOUR browser reaches the PDFs
+    ports:
+      - "8000:8000"
+    healthcheck:                        # "healthy" = /health answers; the app waits for this
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s                 # model warm-up takes a while on first start
+
+  app:
+    image: policylens                   # ...and reuse the same image here (no second build)
+    environment:
+      POLICYLENS_ROLE: app                  # start.sh runs Streamlit instead of the API
+      POLICYLENS_API_URL: http://api:8000   # inside Docker, containers find each other by service name
+    ports:
+      - "8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy

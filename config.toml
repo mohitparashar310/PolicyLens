@@ -1,0 +1,7 @@
+# Streamlit settings, read automatically (locally and on Streamlit Community Cloud).
+[server]
+# Serve ./static/ at app/static/..., so citation links can open the policy PDFs at the cited page.
+enableStaticServing = true
+
+[browser]
+gatherUsageStats = false

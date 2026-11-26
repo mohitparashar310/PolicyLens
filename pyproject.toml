@@ -1,0 +1,29 @@
+[project]
+name = "policylens"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Mohit Parashar", email = "mohitdparashar310@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "chromadb>=1.5.9",
+    "fastapi>=0.165.0",
+    "fastembed>=0.9.1",
+    "google-genai>=3.3.0",
+    "groq>=1.7.0",
+    "pdfplumber>=0.11.10",
+    "pydantic>=2.14.3",
+    "pytest>=9.2.0",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+    "streamlit>=1.67.0",
+]
+
+[project.scripts]
+policylens = "policylens:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"

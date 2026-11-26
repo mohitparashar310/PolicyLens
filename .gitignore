@@ -1,0 +1,16 @@
+# Secrets: NEVER commit. Keys go in .env locally and in the host's Secrets box in the cloud.
+.env
+
+# Rebuilt on every machine
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Downloaded automatically on first run (the ONNX files are over GitHub's 100 MB limit)
+models/
+
+# Intermediate or personal run outputs
+data/parsed/
+data/eval_runs/
+data/answer_cache.json

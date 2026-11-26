@@ -1,0 +1,12 @@
+# Never put secrets in an image: anyone who has the image can read every file in it.
+.env
+.venv
+.git
+__pycache__
+*.pyc
+.pytest_cache
+# Not needed to answer questions
+data/parsed
+data/eval_runs
+data/answer_cache.json
+static
