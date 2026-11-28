@@ -81,7 +81,12 @@ Rules:
    the user's value (5 lakh = Rs.5,00,000 falls in "Rs.3,00,000 to Rs.7,50,000", not in "Rs.10,00,000
    and Rs.15,00,000"), copy that row's first cell into table_row, and answer from that row only.
 13. Start with the verdict the user asked for (Yes / No / Yes, but...) and make sure it matches the
-   details that follow."""
+   details that follow.
+14. A list of procedures or diseases that follows a clause ("24 months waiting period for the listed
+   procedures:") belongs to that clause, even when the list continues in the next source. If the user's
+   procedure is in such a list, that clause's waiting period and its exceptions apply to it.
+15. Before writing, find in the sources EVERY waiting period, limit, percentage, amount and exception that
+   applies to the question. The answer must contain each one, with its citation. Missing one is an error."""
 
 
 class Answer(BaseModel):
@@ -289,8 +294,12 @@ CITE = re.compile(r"\[S(\d+)\]")
 NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 
+LIST_MARKER = re.compile(r"^\s*\d{1,2}[.)]\s", re.M)       # "1. " / "2) " at the start of a line
+
+
 def numbers_in(text: str) -> set[str]:
-    return {n.replace(",", "").rstrip(".") for n in NUMBER.findall(text)}
+    """Every number in the text, except list numbering ("2. Insured persons who...") which is formatting."""
+    return {n.replace(",", "").rstrip(".") for n in NUMBER.findall(LIST_MARKER.sub(" ", text))}
 
 
 AMOUNT = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(crores?|cr|lakhs?|lacs?|lac)?", re.I)

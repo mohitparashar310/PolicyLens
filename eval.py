@@ -55,6 +55,8 @@ def first_evidence_rank(hits: list[dict], evidence: list[str]) -> int | None:
 def normalise(text: str) -> str:
     """'Rs.40,000/-' and 'Rs 40000' should both match '40000'."""
     text = text.lower().replace(",", "").replace("/-", "").replace("rs.", "rs ")
+    text = re.sub(r"(\d)\s*-\s*(?=[a-z])", r"\1 ", text)   # "24-month" -> "24 month"
+    text = re.sub(r"\b(day|month|year)s\b", r"\1", text)    # "24 months" -> "24 month": both spellings match
     return re.sub(r"\s+", " ", text)
 
 
@@ -89,6 +91,7 @@ def main():
     ap.add_argument("--generate", action="store_true")
     ap.add_argument("--limit", type=int, default=15, help="max NEW Gemini calls this run (free-tier quota)")
     ap.add_argument("--label", default="run")
+    ap.add_argument("--sleep", type=float, default=4, help="seconds between LLM calls (Groq free tier: ~15)")
     ap.add_argument("--ids", help="only these questions, e.g. g02,g06,g15 (saves quota)")
     ap.add_argument("--rewrite", action="store_true", help="use query rewriting (one extra LLM call per question, cached)")
     ap.add_argument("--no-rewrite", action="store_true", help="skip query rewriting")
@@ -134,7 +137,7 @@ def main():
                     cache[key] = ask(g["question"], g["insurer"], g["plan"], hits=hits)
                     new_calls += 1
                     CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
-                    time.sleep(4)                     # stay under the requests-per-minute limit
+                    time.sleep(args.sleep)            # stay under the per-minute limits
                 except Exception as e:                # e.g. 429: keep the retrieval scores, skip this answer
                     print(f"  {g['id']}: LLM call failed ({e}); stopping generation for this run")
                     args.generate = False
@@ -181,7 +184,7 @@ def main():
                        citation_acc=mean([r["citation_ok"] for r in judged if r["citation_ok"] is not None]),
                        faithful=mean([r["faithful"] for r in judged]))
     print("\n" + "  ".join(f"{k}={v:.2f}" if isinstance(v, float) else f"{k}={v}" for k, v in summary.items()))
-    print(f"(new Gemini calls this run: {new_calls})")
+    print(f"(new LLM calls this run: {new_calls}, providers: {ask_module.MODEL_TAG})")
 
     RUNS.mkdir(parents=True, exist_ok=True)
     out = RUNS / f"{time.strftime('%Y%m%d-%H%M')}-{args.label}.json"

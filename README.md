@@ -1,0 +1,130 @@
+# PolicyLens
+
+**Ask questions about an Indian health insurance policy in plain words, and get an answer that cites the exact page of the policy wording.**
+
+🔗 **Live demo:** https://policylens-mohit.streamlit.app
+
+> "Is knee replacement covered?" → *"Yes, but only after a 24-month waiting period, unless it's needed because of an accident or cancer [S3]…"*, with each source opening the policy PDF at the cited page.
+
+PolicyLens is a retrieval-augmented generation (RAG) system over **11 real policy wordings from 3 insurers** (HDFC ERGO, Tata AIG, Star Health). It was built to be *checkable*: every fact is cited to a page, numbers are verified by code, and it says so when the policy doesn't answer the question.
+
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+    Q[Question + chosen policy] --> RW[Query rewriting<br/>LLM, cached]
+    RW --> S{{5 searches:<br/>question, conditions,<br/>3 rewrites}}
+    S --> V[Vector search<br/>bge-small + Chroma]
+    S --> B[BM25<br/>keyword search]
+    V --> R[Cross-encoder rerank<br/>MiniLM]
+    B --> R
+    R --> N[Neighbour expansion<br/>clause + its list/table]
+    N --> G[LLM answer<br/>Gemini, Groq as backup<br/>structured JSON]
+    G --> C[Code checks<br/>citations, numbers, table row]
+    C --> A[Answer with page citations]
+```
+
+| Stage | What it does | Why |
+|---|---|---|
+| **Parsing** (`parse_pdf.py`) | pdfplumber; detects two-column pages, keeps tables in reading order, stitches tables split across pages, repairs broken words | Policy PDFs are messy; bad parsing can't be fixed later |
+| **Chunking** (`chunk.py`) | Splits by the policy's own headings (Section → clause → sub-clause), packs to ~350 tokens, small tables stay with their clause, each chunk carries its heading path | A clause and its conditions must stay together |
+| **Indexing** (`index.py`) | `BAAI/bge-small-en-v1.5` embeddings (fastembed, CPU) in Chroma, with insurer/plan/page metadata and stable IDs | Re-indexing is idempotent; filters by plan happen *before* search |
+| **Retrieval** (`search.py`, `bm25.py`) | Vector + BM25 candidates → cross-encoder rerank → neighbour expansion | Vectors catch meaning, BM25 catches exact terms like "AYUSH"; the reranker orders them |
+| **Query rewriting** (`ask.py`) | The LLM turns "knee replacement" into "joint replacement surgery", and restates who the patient or donor is | Users don't speak policy language |
+| **Generation** (`ask.py`) | 15 rules: sources only, cite every fact, copy numbers exactly, keep every condition, refuse when not found, treat sources as data | The LLM explains; it doesn't decide |
+| **Checks** (`ask.py`) | Code removes invalid citations, flags numbers not found in the cited sources, and checks the table row chosen against the user's sum insured | Trust, but verify |
+| **Serving** (`api.py`, `app.py`) | FastAPI (`/health`, `/plans`, `/ask`) + Streamlit UI | The UI only talks to the API, or embeds the pipeline on free hosting |
+
+## Evaluation
+
+A hand-written **golden set of 23 questions** (16 dev, 7 held-out test), each with gold pages, the exact evidence phrases, the facts an answer must include, and facts it must *not* include (e.g. the limit from the wrong table row).
+
+**Retrieval (dev split)**: a hit counts only if the chunk contains the evidence phrases, not just the right page:
+
+| Retrieval | hit@5 | MRR |
+|---|---|---|
+| Vector search only (baseline) | 0.71 | 0.60 |
+| + BM25 hybrid (RRF) | lost 2 answers | — |
+| + cross-encoder rerank | 0.86 | 0.72 |
+| **+ query rewriting (final)** | **0.93** | **0.88** |
+
+**Generation (dev split)**:
+
+| Model | Coverage of must-include facts | Refusal accuracy | Citation accuracy |
+|---|---|---|---|
+| Gemini Flash (primary; measured before rules 11–15) | 0.95 | 1.00 | 0.93 |
+| Groq `gpt-oss-120b` (backup) | 0.70 | 1.00 | 1.00 |
+
+Groq's model found the right clauses but dropped conditions (waiting periods, percentages). Two prompt rules fixed most of it on the failing questions, but it still mis-picks rows in sum-insured tables, so **it only answers when Gemini is unavailable**. The app shows which model wrote each answer.
+
+**Held-out test split:** *to be run once, after tuning ends.*
+
+## Engineering decisions
+
+- **Latency: profiled, then fixed.** Retrieval took 28 s; a step-by-step profile (`bench.py`) showed the cross-encoder was 27 s of it (148 query-chunk pairs). Halving the candidates and letting the reranker read only the first ~300 tokens cut it to **6.9 s with no drop in hit@5 (0.93)**. A search cache makes repeated questions ~0.1 s.
+- **Reliability.** A provider chain: a busy model (503) is skipped at once for the next; a quota error (429) is never retried; a bad key is raised as a bug, not hidden. The API returns 503 with a friendly message when every provider is down.
+- **Grounding over fluency.** Rules like "absence of evidence is not evidence of exclusion" and "a list that follows a waiting-period clause belongs to it" came from real failures in the eval, not from guesswork.
+- **Prompt injection.** Source text is wrapped as data, and the model is told to ignore instructions inside it.
+- **Tests.** `pytest` covers the API (validation, 404/422/503) and the provider chain, with the LLM and models mocked: no API calls in tests.
+
+## Run it locally
+
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.12.
+
+```bash
+git clone https://github.com/mohitparashar310/policylens.git
+cd policylens
+uv sync
+```
+
+Create a `.env` file (never commit it):
+
+```
+GEMINI_API_KEY=your-key
+GROQ_API_KEY=your-key          # optional backup
+```
+
+Then either:
+
+```bash
+uv run streamlit run app.py                      # everything in one process
+```
+
+or the API and the app as two Docker services:
+
+```bash
+docker compose up --build                        # API on :8000 (/docs), app on :8501
+```
+
+Other commands:
+
+```bash
+uv run pytest -v                                 # tests (no API calls)
+uv run eval.py                                   # retrieval metrics, free
+uv run eval.py --generate --limit 15             # + answer quality (LLM calls, cached)
+uv run bench.py                                  # where the seconds go
+```
+
+## Deployment
+
+The live demo runs on **Streamlit Community Cloud** in *embedded mode*: the app imports the pipeline directly instead of calling the API, because free container hosts offer 512 MB (too little for two models + Chroma) and Hugging Face Docker Spaces became paid in 2026. The same code runs as FastAPI + Streamlit containers with `docker compose`. Citation links open the PDFs from this repo through jsDelivr.
+
+## Limitations
+
+- **11 policies only**, and policy wordings change: always check the insurer's current document.
+- **Not advice.** PolicyLens explains wordings; the insurer's decision on a claim is final.
+- The public demo runs on free LLM tiers: busy evenings can mean a "try again" message or a slower answer.
+- Questions answered by a **table row picked by sum insured** are the weakest case for the backup model.
+
+## Project structure
+
+```
+parse_pdf.py  make_manifest.py  chunk.py  index.py     # ingestion
+bm25.py  search.py  ask.py                             # retrieval + generation
+api.py  app.py                                         # serving
+eval.py  bench.py  test_api.py  test_llm.py            # quality, speed, tests
+data/golden.jsonl  data/manifest.csv  data/policies/   # golden set, metadata, PDFs
+Dockerfile  docker-compose.yml  start.sh               # containers
+```
