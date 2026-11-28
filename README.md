@@ -4,6 +4,8 @@
 
 🔗 **Live demo:** https://policylens-mohit.streamlit.app
 
+![PolicyLens demo: asking about knee replacement and opening the cited page](docs/demo.gif)
+
 > "Is knee replacement covered?" → *"Yes, but only after a 24-month waiting period, unless it's needed because of an accident or cancer [S3]…"*, with each source opening the policy PDF at the cited page.
 
 PolicyLens is a retrieval-augmented generation (RAG) system over **11 real policy wordings from 3 insurers** (HDFC ERGO, Tata AIG, Star Health). It was built to be *checkable*: every fact is cited to a page, numbers are verified by code, and it says so when the policy doesn't answer the question.
@@ -50,16 +52,27 @@ A hand-written **golden set of 23 questions** (16 dev, 7 held-out test), each wi
 | + cross-encoder rerank | 0.86 | 0.72 |
 | **+ query rewriting (final)** | **0.93** | **0.88** |
 
-**Generation (dev split)**:
+**Generation (dev split)**: strict scoring, so an answer with a wrong verdict or a number from the wrong table row scores 0, however much else it gets right:
 
-| Model | Coverage of must-include facts | Refusal accuracy | Citation accuracy |
-|---|---|---|---|
-| Gemini Flash (primary; measured before rules 11–15) | 0.95 | 1.00 | 0.93 |
-| Groq `gpt-oss-120b` (backup) | 0.70 | 1.00 | 1.00 |
+| Model | Coverage of must-include facts | Refusal accuracy | Citation accuracy | Faithful (numbers verified) |
+|---|---|---|---|---|
+| Gemini 3.1 Flash-Lite (primary) | **0.86** (14 of 16 fully right) | **1.00** | **0.93** | **1.00** |
+| Groq `gpt-oss-120b` (backup, before rules 14–15) | 0.70 | 1.00 | 1.00 | 0.83 |
 
-Groq's model found the right clauses but dropped conditions (waiting periods, percentages). Two prompt rules fixed most of it on the failing questions, but it still mis-picks rows in sum-insured tables, so **it only answers when Gemini is unavailable**. The app shows which model wrote each answer.
+The two misses are known and documented:
+- **Kidney donor (g06):** the policy covers the *donor's* costs, but the model answers "No" because the clause is written from the insured person's side.
+- **Cataract limit for a 5-lakh sum insured (g15):** the limit sits in a table with one row per sum-insured band, and the model still picks the wrong row.
 
-**Held-out test split:** *to be run once, after tuning ends.*
+Groq's model found the right clauses but dropped conditions (waiting periods, percentages). Two prompt rules (14: a list belongs to the clause before it, even across chunks; 15: every waiting period, limit and exception must appear) fixed 3 of its 5 failures without hurting Gemini, but it still mis-picks table rows, so **it only answers when Gemini is unavailable**. The app shows which model wrote each answer.
+
+**Held-out test split** (7 questions never used while tuning, run once at the end, Gemini 3.1 Flash-Lite):
+
+| | hit@5 | MRR | Coverage | Refusal | Citation | Faithful |
+|---|---|---|---|---|---|---|
+| Dev (tuned on) | 0.93 | 0.89 | 0.86 | 1.00 | 0.93 | 1.00 |
+| **Test (held out)** | **0.83** | **0.72** | **0.83** | **1.00** | **1.00** | **1.00** |
+
+The drop from dev to test is the expected cost of tuning on the dev questions, and with 7 questions one miss moves a metric by ~0.15. The one wrong answer: asked about maternity (g05), the model says "Yes" where the correct answer for that plan is "No", a wrong verdict like the kidney-donor miss on dev. Every answer on the test split was correctly refused or cited, with no unsupported numbers.
 
 ## Engineering decisions
 

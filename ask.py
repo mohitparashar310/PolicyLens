@@ -27,7 +27,7 @@ from pydantic import BaseModel, Field, PrivateAttr
 from search import neighbours, search
 
 load_dotenv()
-LLM_MODEL = os.getenv("POLICYLENS_LLM", "gemini-3.5-flash")   # flash-lite was overloaded for days
+LLM_MODEL = os.getenv("POLICYLENS_LLM", "gemini-3.1-flash-lite")   # flash-lite was overloaded for days
 GROQ_MODEL = os.getenv("POLICYLENS_GROQ_LLM", "openai/gpt-oss-120b")   # supports strict JSON schemas on Groq
 # Providers tried in order: if the first is busy or out of quota, the next one answers.
 # POLICYLENS_PROVIDERS=groq,gemini in .env puts Groq first (useful while Gemini keeps returning 503).
