@@ -35,6 +35,7 @@ flowchart LR
 | **Indexing** (`index.py`) | `BAAI/bge-small-en-v1.5` embeddings (fastembed, CPU) in Chroma, with insurer/plan/page metadata and stable IDs | Re-indexing is idempotent; filters by plan happen *before* search |
 | **Retrieval** (`search.py`, `bm25.py`) | Vector + BM25 candidates → cross-encoder rerank → neighbour expansion | Vectors catch meaning, BM25 catches exact terms like "AYUSH"; the reranker orders them |
 | **Query rewriting** (`ask.py`) | The LLM turns "knee replacement" into "joint replacement surgery", and restates who the patient or donor is | Users don't speak policy language |
+| **Follow-ups** (`ask.py`, `app.py`) | A chat per policy. The same rewrite call also gets the last 3 turns and turns "and for ICU?" into a self-contained question, which is what gets searched | No extra LLM call; earlier answers are never a source, so the checks stay as strict |
 | **Generation** (`ask.py`) | 15 rules: sources only, cite every fact, copy numbers exactly, keep every condition, refuse when not found, treat sources as data | The LLM explains; it doesn't decide |
 | **Checks** (`ask.py`) | Code removes invalid citations, flags numbers not found in the cited sources, and checks the table row chosen against the user's sum insured | Trust, but verify |
 | **Serving** (`api.py`, `app.py`) | FastAPI (`/health`, `/plans`, `/ask`) + Streamlit UI | The UI only talks to the API, or embeds the pipeline on free hosting |
@@ -73,6 +74,26 @@ Groq's model found the right clauses but dropped conditions (waiting periods, pe
 | **Test (held out)** | **0.83** | **0.72** | **0.83** | **1.00** | **1.00** | **1.00** |
 
 The drop from dev to test is the expected cost of tuning on the dev questions, and with 7 questions one miss moves a metric by ~0.15. The one wrong answer: asked about maternity (g05), the model says "Yes" where the correct answer for that plan is "No", a wrong verdict like the kidney-donor miss on dev. Every answer on the test split was correctly refused or cited, with no unsupported numbers.
+
+### Follow-up questions
+
+`eval_followup.py`: 9 two-turn conversations (`data/followups.jsonl`). The follow-up ("And for ICU, up to how
+much per day?") only makes sense after the first question; its self-contained version is a golden question,
+so the gold evidence is known. Strict hit@5 / MRR on the follow-up turn:
+
+| Follow-up searched as | hit@5 | MRR |
+|---|---|---|
+| The bare words (a chat with no memory) | 0.44 | 0.42 |
+| Rewritten without the conversation (the old pipeline) | 0.78 | 0.64 |
+| **Rewritten with the last 3 turns (now)** | **0.89** | **0.68** |
+| Ceiling: the self-contained question asked directly | 0.89 | 0.67 |
+
+With the conversation, follow-ups reach the ceiling: they find the clause as often as if the user had typed the
+full question. Reading the rewrites mattered more than the score: an early version carried the previous topic
+into a new question ("knee replacement **for the insured who already has diabetes**") and was fixed with a rule
+and an example. Single questions use exactly the original rewrite prompt; only follow-ups get the extra rule.
+A fresh re-run of the dev split with today's Gemini rewrites gives hit@5 1.00, MRR 0.80 (the November results above used
+the rewrites cached in November): the same prompt, different model output, which is why rewrites are cached.
 
 ## Engineering decisions
 

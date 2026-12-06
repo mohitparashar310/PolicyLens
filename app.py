@@ -1,4 +1,8 @@
-"""Stage 7: the PolicyLens web app. It only talks to the API, never to Chroma or Gemini directly.
+"""Stage 7: the PolicyLens web app, a chat about ONE policy. It only talks to the API, never to Chroma or Gemini.
+
+Follow-up questions work ("and for ICU?"): the app keeps the conversation and sends the recent turns with each
+question; the API keeps no sessions. Choosing another policy starts a new chat, so one policy's answers never
+carry over to another.
 
     uv add streamlit requests
     uv run streamlit run app.py       (embedded mode: everything in one process)
@@ -56,17 +60,18 @@ def load_plans() -> list[dict]:
     return r.json()
 
 
-def ask_api(question: str, insurer: str, plan: str) -> tuple[dict | None, str | None]:
-    """Returns (answer, None) or (None, a message the user can act on)."""
+def ask_api(question: str, insurer: str, plan: str, history: list[dict]) -> tuple[dict | None, str | None]:
+    """Returns (answer, None) or (None, a message the user can act on). history: earlier turns of this chat."""
     if EMBEDDED:
-        if not 5 <= len(question) <= 500:
-            return None, "Please write a question between 5 and 500 characters."
+        if not 3 <= len(question) <= 500:
+            return None, "Please write a question between 3 and 500 characters."
         try:
-            return pipeline().answer(question, insurer, plan, pdf_base=PDF_BASE).model_dump(), None
+            return pipeline().answer(question, insurer, plan, pdf_base=PDF_BASE, history=history).model_dump(), None
         except RuntimeError:                          # every LLM provider busy or out of quota
             return None, "The AI model is busy right now. Please try again in a minute."
     try:
-        r = requests.post(f"{API_URL}/ask", json={"question": question, "insurer": insurer, "plan": plan},
+        r = requests.post(f"{API_URL}/ask", json={"question": question, "insurer": insurer, "plan": plan,
+                                                  "history": history},
                           timeout=120)          # retries and fallbacks inside the API can take a while
     except requests.ConnectionError:
         return None, "Can't reach the PolicyLens service. Is the API running?"
@@ -77,7 +82,7 @@ def ask_api(question: str, insurer: str, plan: str) -> tuple[dict | None, str | 
     if r.status_code == 503:
         return None, "The AI model is busy right now. Please try again in a minute."
     if r.status_code == 422:
-        return None, "Please write a question between 5 and 500 characters."
+        return None, "Please write a question between 3 and 500 characters."
     return None, f"Something went wrong ({r.status_code}): {r.json().get('detail', r.text)[:200]}"
 
 
@@ -96,48 +101,71 @@ except requests.RequestException:
     st.stop()
 
 labels = {f"{p['insurer']} – {p['plan']}": p for p in plans}
-choice = st.selectbox("Your policy", list(labels), index=None, placeholder="Choose your insurer and plan")
+top = st.columns([5, 1], vertical_alignment="bottom")
+choice = top[0].selectbox("Your policy", list(labels), index=None, placeholder="Choose your insurer and plan")
+if top[1].button("New chat", width="stretch"):
+    st.session_state.chat = []
 
-if "question" not in st.session_state:
-    st.session_state.question = ""
-st.write("Try an example:")
-cols = st.columns(2)
-for i, example in enumerate(EXAMPLES):
-    if cols[i % 2].button(example, use_container_width=True):
-        st.session_state.question = example          # buttons rerun the script; session_state remembers
+# One conversation per policy: switching policy starts a new chat, so answers about one plan never
+# become context for questions about another.
+if st.session_state.get("chat_policy") != choice:
+    st.session_state.chat_policy = choice
+    st.session_state.chat = []
+chat: list[dict] = st.session_state.chat          # [{"question", "result"}], oldest first
 
-question = st.text_area("Your question", key="question", height=80,
-                        placeholder="e.g. Is cataract surgery covered, and up to how much?")
 
-if st.button("Ask", type="primary", disabled=not (choice and question.strip())):
-    plan = labels[choice]
-    with st.spinner("Reading the policy wording..."):
-        result, error = ask_api(question.strip(), plan["insurer"], plan["plan"])
-    if error:
-        st.error(error)
-    else:
-        st.session_state.last = (choice, question.strip(), result)
-
-# Show the last answer (kept in session_state, so it survives reruns like clicking an expander)
-if "last" in st.session_state:
-    policy, asked, result = st.session_state.last
-    st.divider()
-    st.markdown(f"**{policy}** · *{asked}*")
+def show_answer(turn: dict) -> None:
+    result = turn["result"]
+    if result.get("standalone_question"):            # a follow-up: show what was actually searched for
+        st.caption(f"Understood as: *{result['standalone_question']}*")
     if result["found"]:
         st.markdown(result["answer"])
     else:
         st.warning(result["answer"])
-
     if result["citations"]:
-        st.markdown("**Sources** (open the policy at the cited page, or read the excerpt)")
-        for c in result["citations"]:
-            pages = f"p.{c['page_start']}" if c["page_start"] == c["page_end"] else f"pp.{c['page_start']}–{c['page_end']}"
-            with st.expander(f"{c['label'].split(' ')[0]} {c['section']} · {pages}"):
-                st.markdown(f"[Open the policy PDF at page {c['page_start']}]({c['url']})")
-                st.text(c["excerpt"] + " ...")
+        with st.expander(f"Sources ({len(result['citations'])}) · open the policy at the cited page"):
+            for c in result["citations"]:
+                pages = f"p.{c['page_start']}" if c["page_start"] == c["page_end"] else f"pp.{c['page_start']}–{c['page_end']}"
+                st.markdown(f"**{c['label'].split(' ')[0]} {c['section']} · {pages}** · "
+                            f"[open PDF at page {c['page_start']}]({c['url']})")
+                st.caption(c["excerpt"][:300] + " ...")
     for w in result["warnings"]:
         st.caption(f"⚠ {w}")
     steps = " · ".join(f"{k.removesuffix('_s')} {v:.1f} s" for k, v in result.get("timings", {}).items())
     by = f" by {result['model']}" if result.get("model") else ""
-    st.caption(f"Answered{by} in {result['latency_ms'] / 1000:.1f} s ({steps}) · PolicyLens explains policy wordings; "
-               "it is not advice. Your insurer's decision on a claim is final.")
+    st.caption(f"Answered{by} in {result['latency_ms'] / 1000:.1f} s ({steps})")
+
+
+if not choice:
+    st.info("Choose your policy above, then ask a question. You can ask follow-ups, like *\"and after how long?\"*")
+    st.stop()
+
+for turn in chat:
+    st.chat_message("user").markdown(turn["question"])
+    with st.chat_message("assistant"):
+        show_answer(turn)
+
+question = None
+if not chat:                                          # example questions only for a fresh chat
+    st.write("Try an example:")
+    cols = st.columns(2)
+    for i, example in enumerate(EXAMPLES):
+        if cols[i % 2].button(example, width="stretch"):
+            question = example
+typed = st.chat_input("Ask about this policy, or a follow-up")
+question = typed or question
+
+if question:
+    plan = labels[choice]
+    history = [{"question": t["question"], "answer": t["result"]["answer"]} for t in chat[-3:]]
+    st.chat_message("user").markdown(question)
+    with st.chat_message("assistant"):
+        with st.spinner("Reading the policy wording..."):
+            result, error = ask_api(question.strip(), plan["insurer"], plan["plan"], history)
+        if error:
+            st.error(error)
+        else:
+            chat.append({"question": question.strip(), "result": result})
+            show_answer(chat[-1])
+
+st.caption("PolicyLens explains policy wordings; it is not advice. Your insurer's decision on a claim is final.")

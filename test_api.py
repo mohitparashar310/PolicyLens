@@ -22,7 +22,7 @@ def client(monkeypatch):
         yield c
 
 
-def fake_answer(question, insurer, plan):
+def fake_answer(question, insurer, plan, history=None):
     return {"found": True, "answer": "Covered after 24 months [S1].", "warnings": [],
             "citations": ["[S1] Optima Restore policy wording, SECTION C, p.20"], "cited_pages": [[20, 20]],
             "cited_sources": [{"n": 1, "file": "HDFC Optima.pdf", "section": "SECTION C", "page_start": 20,
@@ -73,10 +73,34 @@ def test_missing_field_is_422(client):
 
 
 def test_busy_model_is_503(client, monkeypatch):
-    def all_busy(*args):
+    def all_busy(*args, **kwargs):
         raise RuntimeError("model unavailable: gemini-3.5-flash: 503 busy")
     monkeypatch.setattr(api.ask_module, "ask", all_busy)
     r = client.post("/ask", json={"question": "Is knee replacement covered?",
                                   "insurer": "HDFC ERGO", "plan": "Optima Restore"})
     assert r.status_code == 503
     assert "try again" in r.json()["detail"]
+
+def test_history_is_passed_to_the_pipeline(client, monkeypatch):
+    seen = {}
+    def remember(question, insurer, plan, history=None):
+        seen["history"] = history
+        return {**fake_answer(question, insurer, plan), "standalone_question": "Is ICU covered, and up to what amount per day?"}
+    monkeypatch.setattr(api.ask_module, "ask", remember)
+    r = client.post("/ask", json={"question": "And ICU?", "insurer": "HDFC ERGO", "plan": "Optima Restore",
+                                  "history": [{"question": "What is the room rent limit?", "answer": "1% of SI [S1]."}]})
+    assert r.status_code == 200
+    assert seen["history"] == [{"question": "What is the room rent limit?", "answer": "1% of SI [S1]."}]
+    assert r.json()["standalone_question"].startswith("Is ICU covered")
+
+
+def test_history_is_optional(client, monkeypatch):
+    monkeypatch.setattr(api.ask_module, "ask", fake_answer)
+    r = client.post("/ask", json={"question": "Is knee replacement covered?", "insurer": "HDFC ERGO", "plan": "Optima Restore"})
+    assert r.status_code == 200 and r.json()["standalone_question"] is None
+
+
+def test_too_long_history_is_422(client):
+    turns = [{"question": "q?", "answer": "a"}] * 21
+    r = client.post("/ask", json={"question": "And ICU?", "insurer": "HDFC ERGO", "plan": "Optima Restore", "history": turns})
+    assert r.status_code == 422

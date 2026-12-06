@@ -31,7 +31,8 @@ LLM_MODEL = os.getenv("POLICYLENS_LLM", "gemini-3.1-flash-lite")   # flash-lite 
 GROQ_MODEL = os.getenv("POLICYLENS_GROQ_LLM", "openai/gpt-oss-120b")   # supports strict JSON schemas on Groq
 # Providers tried in order: if the first is busy or out of quota, the next one answers.
 # POLICYLENS_PROVIDERS=groq,gemini in .env puts Groq first (useful while Gemini keeps returning 503).
-PROVIDERS = [p.strip() for p in os.getenv("POLICYLENS_PROVIDERS", "gemini,groq").split(",") if p.strip()]
+PROVIDERS = [p.strip() for p in os.getenv("POLICYLENS_PROVIDERS", "").split(",") if p.strip() in ("gemini", "groq")]
+PROVIDERS = PROVIDERS or ["gemini", "groq"]          # unset, empty or misspelt: the default order, never no providers
 MODEL_TAG = ",".join(f"{p}:{LLM_MODEL if p == 'gemini' else GROQ_MODEL}" for p in PROVIDERS)
 K_MAIN, K_CONDITIONS, MAX_SOURCES = 6, 3, 15   # 15 x ~330 tokens = about 5K tokens of sources
 N_EXPAND = 3            # the top 3 hits also bring their neighbours (the chunk before and after)
@@ -53,6 +54,18 @@ Return:
    the user gave; add no facts and no answer.
 
 Do not answer the question."""
+
+# Follow-ups only. Single questions keep EXACTLY the prompt above, so their rewrites (and cache) don't change.
+FOLLOWUP_RULE = """3. If a CONVERSATION SO FAR is given, the NEW QUESTION may be a follow-up that only makes sense with it
+   ("after how long?", "and for ICU?", "what about my mother?"). Resolve every reference from the
+   conversation, so clarified_question can be understood on its own, and write the queries for that
+   self-contained question. Carry over only (a) what the new question points back to ("it", "that", "the
+   same", "too") and (b) the user's own details that change the answer: their sum insured, age, or who
+   the patient is. Take these from the user's earlier questions, never from the earlier answers.
+   Do NOT carry over an earlier disease, procedure or topic when the new question asks about a different
+   one: "What about a knee replacement?" after a question about diabetes asks only about knee replacement."""
+FOLLOWUP_SYSTEM = REWRITE_SYSTEM.replace("\n\nDo not answer the question.", "\n" + FOLLOWUP_RULE + "\n\nDo not answer the question.")
+assert FOLLOWUP_SYSTEM != REWRITE_SYSTEM
 
 SYSTEM = """You explain Indian health insurance policy wordings to ordinary people.
 
@@ -107,12 +120,35 @@ class Rewrite(BaseModel):
     clarified_question: str = Field(description="The question restated unambiguously, no answer")
 
 
-def rewrite(question: str, llm=None) -> Rewrite:
-    """One small LLM call, cached on disk: the same question is never rewritten (or paid for) twice."""
+MAX_TURNS = 3          # follow-ups use the last 3 question-answer pairs of the conversation
+ANSWER_CHARS = 400     # each earlier answer is cut to this length: enough to resolve "it", cheap in tokens
+
+
+def recent(history: list[dict] | None) -> list[dict]:
+    """The last MAX_TURNS turns, each {"question", "answer"}, answers shortened and stripped of [S1] markers
+    (those numbers belonged to the earlier turn's sources, not this one's)."""
+    return [{"question": t["question"].strip(), "answer": CITE.sub("", t.get("answer", ""))[:ANSWER_CHARS].strip()}
+            for t in (history or [])[-MAX_TURNS:]]
+
+
+def rewriter_input(question: str, history: list[dict] | None) -> str:
+    turns = recent(history)
+    if not turns:
+        return question                               # no conversation: exactly the old input (cache stays valid)
+    convo = "\n".join(f"User: {t['question']}\nAssistant: {t['answer']}" for t in turns)
+    return f"CONVERSATION SO FAR:\n{convo}\n\nNEW QUESTION: {question}"
+
+
+def rewrite(question: str, llm=None, history: list[dict] | None = None) -> Rewrite:
+    """One small LLM call, cached on disk: the same question (in the same conversation) is never rewritten,
+    or paid for, twice. The key includes the conversation: "and for ICU?" means different things in
+    different conversations."""
+    text = rewriter_input(question, history)
     cache = json.loads(REWRITE_CACHE.read_text(encoding="utf-8")) if REWRITE_CACHE.exists() else {}
-    key = hashlib.sha1(f"{REWRITE_SYSTEM}|{question}".encode()).hexdigest()
+    system = FOLLOWUP_SYSTEM if text.startswith("CONVERSATION SO FAR") else REWRITE_SYSTEM
+    key = hashlib.sha1(f"{system}|{text}".encode()).hexdigest()
     if key not in cache:
-        rw = (llm or call_rewriter)(question)
+        rw = (llm or call_rewriter)(text)
         cache[key] = rw.model_dump()
         REWRITE_CACHE.parent.mkdir(parents=True, exist_ok=True)
         REWRITE_CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -283,8 +319,10 @@ def call_llm(prompt: str) -> Answer:
 call_gemini = call_llm                                # the old name, so older scripts keep working
 
 
-def call_rewriter(question: str) -> Rewrite:
-    return _generate(question, REWRITE_SYSTEM, Rewrite)
+def call_rewriter(text: str) -> Rewrite:
+    """A follow-up (text starts with the conversation) gets the extra follow-up rule; a single question doesn't."""
+    system = FOLLOWUP_SYSTEM if text.startswith("CONVERSATION SO FAR") else REWRITE_SYSTEM
+    return _generate(text, system, Rewrite)
 
 
 # ---------------------------------------------------------------------------
@@ -332,7 +370,9 @@ def row_contains(row: str, value: float) -> bool | None:
     return value in nums                              # "Rs.10,00,000/- and Rs.15,00,000/-": exact values
 
 
-def check(ans: Answer, hits: list[dict], question: str = "") -> tuple[Answer, list[str]]:
+def check(ans: Answer, hits: list[dict], question: str = "", earlier_questions: list[str] = ()) -> tuple[Answer, list[str]]:
+    """earlier_questions: the user's own earlier messages in this conversation. Their numbers ("my sum
+    insured is 5 lakh") may be repeated; numbers from earlier ANSWERS may not, they must be in a source."""
     warnings = []
     valid = set(range(1, len(hits) + 1))
 
@@ -350,14 +390,15 @@ def check(ans: Answer, hits: list[dict], question: str = "") -> tuple[Answer, li
 
     # Faithfulness check: every number in the answer must appear in a source it cites.
     source_numbers = set().union(*(numbers_in(hits[i - 1]["body"]) for i in used)) if used else set()
-    source_numbers |= numbers_in(question)            # repeating the user's own "5 lakh" is not invented
+    for q in [question, *earlier_questions]:          # repeating the user's own "5 lakh" is not invented
+        source_numbers |= numbers_in(q)
     answer_numbers = numbers_in(CITE.sub("", ans.answer))
     unsupported = answer_numbers - source_numbers
     if ans.found and unsupported:
         warnings.append(f"numbers not found in the cited sources (check them!): {sorted(unsupported)}")
 
     # Table-row check: code, not the LLM, decides whether the chosen row fits the user's number.
-    asked = amounts_in(question)
+    asked = amounts_in(question) or next((a for a in map(amounts_in, reversed(earlier_questions)) if a), [])
     if ans.found and ans.table_row and asked:
         fits = row_contains(ans.table_row, asked[0])
         if fits is False:
@@ -372,17 +413,25 @@ def check(ans: Answer, hits: list[dict], question: str = "") -> tuple[Answer, li
 # 5. Put it together
 # ---------------------------------------------------------------------------
 def ask(question: str, insurer: str, plan: str, llm=call_llm, show_sources: bool = False,
-        hits: list[dict] | None = None) -> dict:
-    """hits: pass sources you already retrieved (eval.py does, so it retrieves only once)."""
+        hits: list[dict] | None = None, history: list[dict] | None = None) -> dict:
+    """hits: pass sources you already retrieved (eval.py does, so it retrieves only once).
+    history: earlier turns of this conversation, [{"question", "answer"}, ...], oldest first. Used ONLY to
+    turn a follow-up into a self-contained question. The answer is still written from fresh sources only:
+    earlier answers are never a source, so the citation and number checks stay exactly as strict."""
     timings, t = {}, time.perf_counter()             # where do the seconds go? (shown in the app)
-    rw = None
-    if REWRITE:
+    turns = recent(history)
+    warnings_pre, rw = [], None
+    if REWRITE or turns:                              # a follow-up can't be searched without resolving it first
         try:
-            rw = rewrite(question)
+            rw = rewrite(question, history=turns)
         except Exception as e:                        # rewriting is an extra: never let it block an answer
             print(f"  (query rewriting skipped: {e})")
+            if turns:
+                warnings_pre.append("couldn't use the earlier conversation: this was answered as a new question")
+    # Search for the self-contained question when this is a follow-up ("and for ICU?" finds nothing by itself)
+    standalone = rw.clarified_question if (rw and turns) else question
     timings["rewrite_s"] = round(time.perf_counter() - t, 1); t = time.perf_counter()
-    hits = retrieve(question, insurer, plan, rw) if hits is None else hits
+    hits = retrieve(standalone, insurer, plan, rw) if hits is None else hits
     timings["retrieve_s"] = round(time.perf_counter() - t, 1); t = time.perf_counter()
     if show_sources and rw:
         print(f"rewritten queries: {rw.queries}\nclarified: {rw.clarified_question}")
@@ -396,7 +445,8 @@ def ask(question: str, insurer: str, plan: str, llm=call_llm, show_sources: bool
                 "citations": [], "cited_pages": [], "cited_sources": [], "warnings": []}
     raw = llm(build_prompt(question, hits, rw.clarified_question if rw else None))
     model = getattr(raw, "_model", None)
-    ans, warnings = check(raw, hits, question)
+    ans, warnings = check(raw, hits, question, [t["question"] for t in turns])
+    warnings = warnings_pre + warnings
     timings["generate_s"] = round(time.perf_counter() - t, 1)
     citations = [f"[S{i}] {hits[i - 1]['plan']} policy wording, {hits[i - 1]['section']}, {pages_of(hits[i - 1])}"
                  for i in ans.sources_used]
@@ -407,7 +457,7 @@ def ask(question: str, insurer: str, plan: str, llm=call_llm, show_sources: bool
                       "excerpt": hits[i - 1]["body"][:700]} for i in ans.sources_used]
     return {"found": ans.found, "answer": ans.answer, "citations": citations, "cited_pages": cited_pages,
             "cited_sources": cited_sources, "table_row": ans.table_row, "warnings": warnings, "timings": timings,
-            "model": model}
+            "model": model, "standalone_question": standalone if standalone != question else None}
 
 
 if __name__ == "__main__":

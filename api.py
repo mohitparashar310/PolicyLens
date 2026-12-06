@@ -6,7 +6,9 @@
 Endpoints:
   GET  /health   is the service up?
   GET  /plans    which policies can be asked about (from data/manifest.csv)
-  POST /ask      {"question", "insurer", "plan"} -> answer with citations
+  POST /ask      {"question", "insurer", "plan", "history"} -> answer with citations
+                 history (optional): earlier turns of the conversation, so follow-ups like "and for ICU?" work.
+                 The API keeps no sessions: the client sends the recent turns with every question.
 
 The web app (Stage 7) and anything else talk to PolicyLens only through these three doors.
 """
@@ -71,10 +73,18 @@ class Plan(BaseModel):
     uin: str
 
 
+class Turn(BaseModel):
+    question: str = Field(max_length=500)
+    answer: str = Field(max_length=4000)
+
+
 class AskRequest(BaseModel):
-    question: str = Field(min_length=5, max_length=500, examples=["Is knee replacement surgery covered?"])
+    # min 3 characters, not 5: follow-ups can be short ("ICU?", "and for my mother?")
+    question: str = Field(min_length=3, max_length=500, examples=["Is knee replacement surgery covered?"])
     insurer: str = Field(examples=["HDFC ERGO"])
     plan: str = Field(examples=["Optima Restore"])
+    history: list[Turn] = Field(default_factory=list, max_length=20,
+                                description="Earlier turns about THIS plan, oldest first. Only the last 3 are used.")
 
 
 class Citation(BaseModel):
@@ -94,6 +104,7 @@ class AskResponse(BaseModel):
     latency_ms: int
     timings: dict[str, float] = {}     # seconds per step: rewrite, retrieve, generate
     model: str | None = None           # which LLM wrote the answer (Gemini, or Groq when Gemini was busy)
+    standalone_question: str | None = None   # a follow-up, rewritten to stand on its own (what was searched)
 
 
 # ---------------------------------------------------------------------------
@@ -117,20 +128,22 @@ def ask_endpoint(req: AskRequest):
         raise HTTPException(status_code=404, detail=f"Unknown plan '{req.insurer} – {req.plan}'. See GET /plans.")
 
     try:
-        return answer(req.question, req.insurer, req.plan, pdf_base=f"{PUBLIC_URL}/pdfs")
+        return answer(req.question, req.insurer, req.plan, pdf_base=f"{PUBLIC_URL}/pdfs",
+                      history=[t.model_dump() for t in req.history])
     except RuntimeError as e:                         # every provider busy or out of quota
         raise HTTPException(status_code=503, detail="The AI model is busy right now. Please try again in a minute.") from e
 
 
-def answer(question: str, insurer: str, plan: str, pdf_base: str) -> AskResponse:
+def answer(question: str, insurer: str, plan: str, pdf_base: str, history: list[dict] | None = None) -> AskResponse:
     """The whole answer, shaped for a user interface. Used by POST /ask, and directly by the web app
     when it runs without a separate API (Streamlit Community Cloud). pdf_base: where the PDFs are served."""
     start = time.perf_counter()
-    result = ask_module.ask(question, insurer, plan)
+    result = ask_module.ask(question, insurer, plan, history=history)
     citations = [Citation(label=label, section=src["section"], page_start=src["page_start"],
                           page_end=src["page_end"], excerpt=src["excerpt"],
                           url=f"{pdf_base}/{quote(src['file'])}#page={src['page_start']}")
                  for label, src in zip(result["citations"], result["cited_sources"])]
     return AskResponse(found=result["found"], answer=result["answer"], citations=citations,
                        warnings=result["warnings"], latency_ms=round((time.perf_counter() - start) * 1000),
-                       timings=result.get("timings", {}), model=result.get("model"))
+                       timings=result.get("timings", {}), model=result.get("model"),
+                       standalone_question=result.get("standalone_question"))

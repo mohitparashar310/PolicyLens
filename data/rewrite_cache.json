@@ -1,124 +1,293 @@
 {
  "2fc5d8e87391445b7f6e22d154ef63fa57231770": {
   "queries": [
-   "pre existing disease waiting period diabetes",
-   "waiting period for pre existing conditions diabetes mellitus",
-   "exclusion period pre existing diabetes coverage"
+   "pre-existing disease waiting period diabetes",
+   "waiting period for specified illnesses",
+   "coverage of chronic conditions"
   ],
-  "clarified_question": "The policyholder has a pre-existing medical condition of diabetes and asks what is the waiting period duration specified in the policy before medical expenses related to diabetes are covered."
+  "clarified_question": "The policyholder is asking for the specific waiting period duration applicable to their pre-existing condition of diabetes before the health insurance policy provides coverage for it."
  },
  "9e0d5ab475e372a7c74ef5ad5f60a16d526ec5b8": {
   "queries": [
    "joint replacement surgery coverage",
-   "knee replacement waiting period exclusions",
-   "joint replacement surgical procedures day care"
+   "specific waiting period for joint replacement",
+   "orthopedic surgery policy exclusions"
   ],
-  "clarified_question": "Is knee replacement surgery (joint replacement surgery) covered under the health insurance policy for an insured person?"
+  "clarified_question": "Is a knee replacement surgery covered under the terms and conditions of the health insurance policy?"
  },
  "4277612f1971838609de63ab9890495e360c2ff8": {
   "queries": [
-   "initial waiting period thirty days illness claim",
-   "30 days waiting period exclusion policy inception",
-   "claim eligibility illness standard waiting period"
+   "initial waiting period",
+   "waiting period for illness",
+   "coverage commencement date"
   ],
-  "clarified_question": "Will an insurance claim for an illness occurring within two weeks (14 days) from the inception date of the policy be covered under the health insurance policy?"
+  "clarified_question": "If the policyholder falls ill and requires medical treatment fourteen days after the commencement date of the health insurance policy, is the claim payable under the terms of the policy?"
  },
  "441a7552f0a48deb449d68aef079c2d09358ad5f": {
   "queries": [
-   "post hospitalization medical expenses coverage duration days",
-   "post-hospitalization expense limit doctor consultation pharmacy"
+   "post-hospitalization medical expenses coverage duration",
+   "post-hospitalization benefit period"
   ],
-  "clarified_question": "For how many days following a patient's discharge from the hospital does the health insurance policy cover post-hospitalization medical expenses, such as doctor consultation fees and medicine costs?"
+  "clarified_question": "For how many days following the date of discharge from the hospital does the policy provide coverage for medical practitioner consultation fees and medication expenses incurred by the insured person?"
  },
  "25cc0b8fd36a372d4a77b863a6dae9be5af9d9cd": {
   "queries": [
-   "organ donor expenses cover hospitalization",
-   "organ donor treatment coverage exclusions"
+   "organ donor medical expenses coverage",
+   "inpatient hospitalization organ transplant donor",
+   "organ donor surgery policy terms"
   ],
-  "clarified_question": "Does the health insurance policy cover the inpatient hospitalization and surgical expenses incurred by the policyholder's brother, who is serving as an organ donor for the policyholder's kidney transplant procedure?"
+  "clarified_question": "Under the health insurance policy held by the policyholder (the recipient), are the hospitalization and surgical expenses incurred by the donor (the policyholder's brother) for the purpose of donating a kidney to the policyholder covered?"
  },
  "738708bed312b1f099361575851c4d51f4041a61": {
   "queries": [
-   "annual premium rate table schedule",
-   "premium payment terms frequency annual cost"
+   "annual premium calculation",
+   "policy premium schedule",
+   "premium payment frequency"
   ],
-  "clarified_question": "What is the total annual premium amount payable by the policyholder to purchase or renew this health insurance policy?"
+  "clarified_question": "What is the total annual premium amount payable for the health insurance policy?"
  },
  "6f95ff63fc3c4e414345d81562690777885aebb8": {
   "queries": [
-   "room rent sub limit daily cap",
-   "room category boarding expenses limit",
-   "maximum room rent per day hospitalization"
+   "room rent capping limit",
+   "sub-limit for room rent",
+   "hospitalization room category eligibility"
   ],
-  "clarified_question": "What is the maximum allowable daily room rent and boarding expense limit per day for an insured person under the policy during hospitalization?"
+  "clarified_question": "What is the maximum daily limit for room rent expenses covered under the policy for the insured person?"
  },
  "79719fea855ce17573d75b29b2f27dc5c4bcad30": {
   "queries": [
-   "co-payment clause mandatory percentage",
-   "deductible limit policyholder contribution",
-   "out of pocket expense co-pay"
+   "co-payment clause",
+   "deductible amount",
+   "compulsory co-pay"
   ],
-  "clarified_question": "What portion, percentage, or amount of each claim must the policyholder pay out of pocket under the co-payment or deductible terms of the policy?"
+  "clarified_question": "What is the specific percentage or fixed amount of each admissible claim that the policyholder is required to bear as a co-payment or deductible under the terms of the health insurance policy?"
  },
  "611a1279ec668c81e72dd3f50b10ffec4ebbc1dc": {
   "queries": [
-   "cataract surgery sub limit per eye",
-   "cataract treatment coverage limit policy year"
+   "cataract surgery sub-limit",
+   "specific illness waiting period cataract",
+   "cataract treatment coverage limit"
   ],
-  "clarified_question": "What is the maximum coverage limit or sub-limit applicable for cataract surgery (per eye or per policy year) under the policyholder's health insurance policy?"
+  "clarified_question": "What is the maximum amount payable or the specific sub-limit applicable for cataract surgery under the health insurance policy?"
  },
  "36a427cbe4c1acecb2d2b6b6c3b41eaf098767fd": {
   "queries": [
-   "Intensive Care Unit ICU charges daily limit sublimit",
-   "ICU room rent capping per day percentage sum insured",
-   "coverage for Intensive Care Unit expenses limit"
+   "intensive care unit sub-limit",
+   "ICU room rent capping",
+   "hospitalization expenses coverage limits"
   ],
-  "clarified_question": "Does the health insurance policy cover Intensive Care Unit (ICU) charges, and if so, what is the daily limit, sub-limit, or capping amount applicable to ICU expenses?"
+  "clarified_question": "Under the health insurance policy, is the cost of an Intensive Care Unit (ICU) stay covered, and if so, what is the specific daily monetary limit or sub-limit applicable to ICU room rent charges?"
  },
  "5123604a076d47fc2acd393092e7dcd97bac1beb": {
   "queries": [
-   "cataract surgery limit per eye",
-   "sub limit cataract treatment sum insured",
-   "cataract medical expenses coverage ceiling"
+   "cataract surgery sub-limit",
+   "specific disease waiting period cataract",
+   "cataract surgery coverage limit"
   ],
-  "clarified_question": "The policyholder has a total Sum Insured of Rs. 5,00,000 and is asking what maximum amount or specific sub-limit is payable for cataract surgery under the policy."
+  "clarified_question": "The policyholder has a sum insured of 5 lakh rupees and is inquiring about the specific coverage limit or sub-limit applicable to cataract surgery under their health insurance policy."
  },
  "6a03fae9ddef284b8237f54a613af3c252cae4e8": {
   "queries": [
    "restoration of sum insured after exhaustion",
-   "reinstatement of basic sum insured refill benefit"
+   "reinstatement of sum insured benefit",
+   "exhaustion of sum insured policy provisions"
   ],
-  "clarified_question": "What provisions or coverage benefits apply under the policy if the insured person exhausts their entire basic sum insured within a single policy year?"
+  "clarified_question": "What are the policy provisions regarding the restoration or reinstatement of the sum insured if the total sum insured is fully exhausted by the policyholder within a single policy year?"
  },
  "a792fd30ec36a5ac974e5eae0d9ececc5c333a40": {
   "queries": [
-   "pre existing disease waiting period hypertension",
-   "waiting period for pre existing conditions",
-   "exclusion period pre existing hypertension"
+   "pre-existing disease waiting period hypertension",
+   "waiting period for chronic conditions",
+   "coverage of pre-existing diseases"
   ],
-  "clarified_question": "The policyholder has a pre-existing medical history of high blood pressure (hypertension) for several years. What is the applicable waiting period under the policy before medical expenses related to this pre-existing condition are covered?"
+  "clarified_question": "What is the specific waiting period applicable to a policyholder who has been diagnosed with hypertension (high blood pressure) for several years before the policy was purchased?"
  },
  "9aeac930ca4cb31fae1aacc25249acf0a8ea2e85": {
   "queries": [
-   "bariatric surgery coverage conditions exclusions",
-   "weight reduction surgery obesity treatment medical necessity"
+   "bariatric surgery coverage",
+   "weight loss surgery exclusions",
+   "surgical treatment for obesity"
   ],
-  "clarified_question": "Does the health insurance policy cover weight-loss surgery (bariatric surgery) for the policyholder?"
+  "clarified_question": "Is bariatric or weight-loss surgery considered a covered medical expense under the terms of the health insurance policy?"
  },
  "0939cbc42576a0bdb35659b20667f254f5a26e20": {
   "queries": [
    "pre-existing disease waiting period",
-   "PED waiting period duration",
-   "pre-existing condition exclusion period"
+   "PED waiting period definition"
   ],
-  "clarified_question": "What is the waiting period duration before coverage commences for pre-existing diseases under the health insurance policy?"
+  "clarified_question": "What is the specific duration of the waiting period applicable to pre-existing diseases under the terms of the health insurance policy?"
  },
  "13514181290e9648a5e5c7127ffd0beaabc2d1af": {
   "queries": [
-   "network hospital cashless facility Pune",
-   "empanelled network provider cashless hospitalization",
-   "cashless treatment network hospital list"
+   "network hospitals list Pune",
+   "cashless hospitalization facility provider",
+   "list of empanelled hospitals"
   ],
-  "clarified_question": "Which network hospitals located in Pune offer cashless hospitalization facilities under this health insurance policy?"
+  "clarified_question": "Which hospitals located in Pune are part of the insurer's network to provide cashless treatment services under the terms of this specific health insurance policy?"
+ },
+ "42e850cd6dc191d74af1eefdb7b72dd877149015": {
+  "queries": [
+   "intensive care unit sub-limit",
+   "ICU room rent capping",
+   "hospitalization expenses ICU charges"
+  ],
+  "clarified_question": "What is the maximum daily limit or sub-limit specified in the policy for Intensive Care Unit (ICU) room rent charges for the insured person?"
+ },
+ "e3f687ab3be338f5ab0b732d66aa3781d7698282": {
+  "queries": [
+   "ICU charges sub-limit",
+   "intensive care unit room rent limit"
+  ],
+  "clarified_question": "What is the maximum daily limit for Intensive Care Unit (ICU) charges under the health insurance policy?"
+ },
+ "1e56480f49f976459fae15fcc7ff5cfd1895c38a": {
+  "queries": [
+   "ambulance cover inclusions",
+   "emergency ambulance charges coverage",
+   "road ambulance expenses limit"
+  ],
+  "clarified_question": "Does the health insurance policy provide coverage for ambulance expenses incurred by the insured person?"
+ },
+ "26c9806a3fc7b520d34921cd6e2a0393b3561790": {
+  "queries": [
+   "ambulance cover limit",
+   "road ambulance expenses inclusion",
+   "emergency ambulance charges"
+  ],
+  "clarified_question": "Does the health insurance policy provide coverage for ambulance expenses in addition to the cataract surgery benefit?"
+ },
+ "cf6f0aba39c82365fd822ebb639e85b24e43c5bd": {
+  "queries": [
+   "ambulance cover inclusions",
+   "emergency ambulance charges coverage"
+  ],
+  "clarified_question": "Does the health insurance policy provide coverage for the expenses incurred for an ambulance service to transport the insured person to the hospital?"
+ },
+ "c52c41043aaa289ba9f94db616a01ba5af0767de": {
+  "queries": [
+   "restoration of sum insured after exhaustion",
+   "reinstatement of sum insured benefit",
+   "limit of indemnity per policy year"
+  ],
+  "clarified_question": "If the policyholder exhausts the entire sum insured of 5 lakh rupees within a single policy year, what are the provisions regarding the restoration or reinstatement of the sum insured for the remainder of that policy period?"
+ },
+ "8aaa7725e32aeeb41bcbc220fa666a0207555b6b": {
+  "queries": [
+   "restoration of sum insured after exhaustion",
+   "reinstatement of sum insured benefit",
+   "exhaustion of sum insured policy provision"
+  ],
+  "clarified_question": "If the policyholder with a sum insured of 5 lakh exhausts the entire sum insured amount within one policy year, is there a provision for the restoration or reinstatement of the sum insured?"
+ },
+ "ba28904976e4961d7d8aed29ddc4e5c2dd7ec9fa": {
+  "queries": [
+   "bariatric surgery coverage",
+   "weight control surgery exclusions",
+   "surgical treatment for obesity"
+  ],
+  "clarified_question": "Does the health insurance policy provide coverage for bariatric or weight-loss surgery for the insured person?"
+ },
+ "89346dbaec52d0e66bd9e0605c124e050acb6782": {
+  "queries": [
+   "bariatric surgery waiting period",
+   "weight loss surgery coverage exclusions",
+   "specific waiting period for bariatric procedures"
+  ],
+  "clarified_question": "After how long of continuous coverage will weight-loss surgery be covered under the policy?"
+ },
+ "6acb9882ed8288702fe9a434084d31b54d9d3d07": {
+  "queries": [
+   "joint replacement surgery coverage",
+   "specific waiting period for joint replacement",
+   "orthopedic surgery policy exclusions"
+  ],
+  "clarified_question": "Does the health insurance policy provide coverage for the costs associated with a knee replacement surgery for the insured person?"
+ },
+ "b4b2e7a4421b4ca81045a66a1341984f4eaa32bf": {
+  "queries": [
+   "waiting period for joint replacement surgery",
+   "specific waiting period for knee replacement",
+   "coverage for elective orthopedic surgery"
+  ],
+  "clarified_question": "After how many months of continuous coverage will the policy cover a knee replacement surgery for the policyholder?"
+ },
+ "5365668399ea98eaaaec01f14a227d38f5686dfd": {
+  "queries": [
+   "initial waiting period",
+   "waiting period for specific illnesses",
+   "coverage for sickness during waiting period"
+  ],
+  "clarified_question": "Is the policyholder covered for medical expenses incurred due to an illness that occurs two weeks after the commencement date of the health insurance policy?"
+ },
+ "47498e63d4bd862ad98ce9d2a1929a2aefddf1a3": {
+  "queries": [
+   "initial waiting period",
+   "waiting period for illness",
+   "coverage for sickness during waiting period"
+  ],
+  "clarified_question": "Is an illness that occurs two weeks after the commencement of the health insurance policy covered, given that the policy was recently purchased?"
+ },
+ "b7a43f838abe6eb06f6c43751f8eafb3e69de877": {
+  "queries": [
+   "maternity expenses coverage",
+   "maternity benefit waiting period",
+   "delivery expenses inclusion"
+  ],
+  "clarified_question": "Is the cost of childbirth for the policyholder's wife covered under the terms of the health insurance policy?"
+ },
+ "00bf402eaa8c0f6cc49abeaac2632515d554651c": {
+  "queries": [
+   "maternity expenses coverage",
+   "delivery expenses waiting period",
+   "maternity benefit inclusion"
+  ],
+  "clarified_question": "Is the delivery of the policyholder's wife covered under the health insurance policy?"
+ },
+ "89ec5cbd78db65b6e61a0453ef8e79a1937a3434": {
+  "queries": [
+   "maternity expenses coverage",
+   "maternity benefit waiting period",
+   "childbirth hospitalization expenses"
+  ],
+  "clarified_question": "Does the health insurance policy provide coverage for maternity expenses related to the delivery of the policyholder's wife?"
+ },
+ "c99214515be0ce082723ddd490c66988782a4661": {
+  "queries": [
+   "ambulance cover inclusions",
+   "emergency ambulance charges coverage",
+   "road ambulance expenses limit"
+  ],
+  "clarified_question": "Does the health insurance policy provide coverage for ambulance expenses incurred by the insured person?"
+ },
+ "618bbf780b48b04304c8ee2f8c3558eec92e4aba": {
+  "queries": [
+   "ambulance cover",
+   "road ambulance expenses",
+   "emergency ambulance services"
+  ],
+  "clarified_question": "Does the health insurance policy provide coverage for ambulance expenses in addition to the automatic restoration of the sum insured?"
+ },
+ "d7db8583745518358e6d491293ca87173c93f1de": {
+  "queries": [
+   "ambulance cover inclusions",
+   "emergency ambulance charges coverage",
+   "road ambulance expenses"
+  ],
+  "clarified_question": "Does the health insurance policy provide coverage for ambulance transportation charges incurred by the insured person?"
+ },
+ "15918e51b3cb93c57f96ccaf561dc58ee2c72f80": {
+  "queries": [
+   "post-hospitalization medical expenses duration",
+   "post-hospitalization coverage period"
+  ],
+  "clarified_question": "For how many days after the date of discharge from the hospital does the health insurance policy cover medical expenses incurred by the insured person?"
+ },
+ "d079b08b5f2f5cd9435ed7d60b2f1bcd26ae27f7": {
+  "queries": [
+   "post-hospitalization medical expenses duration",
+   "post-operative consultation coverage period",
+   "outpatient treatment after organ transplant"
+  ],
+  "clarified_question": "For the insured person who is the recipient of a kidney transplant, for what duration are the post-hospitalization medical and doctor consultation expenses covered after discharge?"
  }
 }
