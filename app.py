@@ -108,7 +108,7 @@ if top[1].button("New chat", width="stretch"):
 
 # One conversation per policy: switching policy starts a new chat, so answers about one plan never
 # become context for questions about another.
-if st.session_state.get("chat_policy") != choice:
+if "chat" not in st.session_state or st.session_state.get("chat_policy") != choice:
     st.session_state.chat_policy = choice
     st.session_state.chat = []
 chat: list[dict] = st.session_state.chat          # [{"question", "result"}], oldest first

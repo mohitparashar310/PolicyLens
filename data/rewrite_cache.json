@@ -289,5 +289,13 @@
    "outpatient treatment after organ transplant"
   ],
   "clarified_question": "For the insured person who is the recipient of a kidney transplant, for what duration are the post-hospitalization medical and doctor consultation expenses covered after discharge?"
+ },
+ "a75cdcd8ca2fcc0e68603158102d63b9840f3316": {
+  "queries": [
+   "scope of health insurance coverage",
+   "policy benefits and exclusions summary",
+   "health insurance policy features and utility"
+  ],
+  "clarified_question": "The policyholder is requesting a summary of their health insurance policy and an explanation of how the specific benefits and coverage terms apply to their personal situation."
  }
 }

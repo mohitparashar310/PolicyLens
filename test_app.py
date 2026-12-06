@@ -33,6 +33,7 @@ def fakes(monkeypatch):
 
 def start(policy_index=0):
     at = AppTest.from_file("app.py", default_timeout=30).run()
+    assert not at.exception, at.exception                            # the first page, before any policy is chosen
     at.selectbox[0].select(at.selectbox[0].options[policy_index]).run()
     return at
 
@@ -41,6 +42,7 @@ def test_follow_up_sends_the_earlier_turn():
     at = start()
     at.chat_input[0].set_value("What is the maximum room rent per day?").run()
     at.chat_input[0].set_value("And for ICU?").run()
+    assert not at.exception
     assert len(at.chat_message) == 4                                  # 2 questions, 2 answers
     assert CALLS[0]["history"] == []
     assert CALLS[1]["history"][0]["question"] == "What is the maximum room rent per day?"
@@ -67,3 +69,9 @@ def test_example_button_asks_without_history():
     at = start()
     next(b for b in at.button if b.label.startswith("Is knee replacement")).click().run()
     assert CALLS[0]["question"] == "Is knee replacement surgery covered?" and CALLS[0]["history"] == []
+
+
+def test_first_visit_shows_no_error():
+    at = AppTest.from_file("app.py", default_timeout=30).run()
+    assert not at.exception
+    assert any("Choose your policy" in i.value for i in at.info)
