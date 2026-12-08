@@ -92,8 +92,7 @@ With the conversation, follow-ups reach the ceiling: they find the clause as oft
 full question. Reading the rewrites mattered more than the score: an early version carried the previous topic
 into a new question ("knee replacement **for the insured who already has diabetes**") and was fixed with a rule
 and an example. Single questions use exactly the original rewrite prompt; only follow-ups get the extra rule.
-A fresh re-run of the dev split with today's Gemini rewrites gives hit@5 1.00, MRR 0.80 (the November results above used
-the rewrites cached in November): the same prompt, different model output, which is why rewrites are cached.
+A fresh re-run of the dev split with today's Gemini rewrites gives hit@5 1.00, MRR 0.80, the same prompt, different model output, which is why rewrites are cached.
 
 ## Engineering decisions
 
